@@ -1,0 +1,193 @@
+======================================================================
+  RAG 召回准确率评估报告
+  时间: 2026-07-28 14:14:17
+  Top-K: 5
+======================================================================
+
+【总体结果】
+  总题数:   53
+  命中:     45
+  未命中:   8
+  准确率:   84.9%
+  平均耗时: 0.477s/题
+
+======================================================================
+【分类统计】
+  类别                总数    命中       准确率
+  -------------- ----- ----- ---------
+  正向(服装)            30    24     80.0%
+  负向(干扰)            15    15    100.0%
+  边界(混淆)             8     6     75.0%
+
+======================================================================
+【未命中详情】(8 题)
+
+  ❌ P002 [positive]
+     问题:     我想买一条牛仔裤，有没有修身的？
+     期望来源: ['服装商品信息.txt']
+     实际召回: ['eval_report.txt', '服装尺码对照表.txt', '用户评价与问答.txt']
+     缺失:     ['服装商品信息.txt']
+     多余:     ['eval_report.txt', '服装尺码对照表.txt', '用户评价与问答.txt']
+
+  ❌ P003 [positive]
+     问题:     夏天穿什么连衣裙比较好？碎花的那种
+     期望来源: ['服装商品信息.txt']
+     实际召回: ['eval_report.txt', '服装搭配建议.txt', '用户评价与问答.txt']
+     缺失:     ['服装商品信息.txt']
+     多余:     ['eval_report.txt', '服装搭配建议.txt', '用户评价与问答.txt']
+
+  ❌ P005 [positive]
+     问题:     运动的时候穿什么裤子好？要能放手机的
+     期望来源: ['服装商品信息.txt']
+     实际召回: ['eval_report.txt']
+     缺失:     ['服装商品信息.txt']
+     多余:     ['eval_report.txt']
+
+  ❌ P006 [positive]
+     问题:     上班穿什么西装外套比较合适？
+     期望来源: ['服装商品信息.txt']
+     实际召回: ['eval_report.txt', '用户评价与问答.txt']
+     缺失:     ['服装商品信息.txt']
+     多余:     ['eval_report.txt', '用户评价与问答.txt']
+
+  ❌ P027 [positive]
+     问题:     羽绒服可以烘干吗？
+     期望来源: ['面料洗护知识.txt']
+     实际召回: ['eval_report.txt', '用户评价与问答.txt']
+     缺失:     ['面料洗护知识.txt']
+     多余:     ['eval_report.txt', '用户评价与问答.txt']
+
+  ❌ P029 [positive]
+     问题:     这件衣服起球了正常吗？怎么处理？
+     期望来源: ['用户评价与问答.txt']
+     实际召回: ['eval_report.txt']
+     缺失:     ['用户评价与问答.txt']
+     多余:     ['eval_report.txt']
+
+  ❌ B002 [boundary]
+     问题:     跑步穿什么鞋子保护膝盖？
+     期望来源: ['服装搭配建议.txt', '用户评价与问答.txt']
+     实际召回: ['eval_report.txt']
+     缺失:     ['服装搭配建议.txt', '用户评价与问答.txt']
+     多余:     ['eval_report.txt']
+
+  ❌ B005 [boundary]
+     问题:     毛衣买多大合适？会缩水吗？
+     期望来源: ['尺码推荐.txt', '面料洗护知识.txt']
+     实际召回: ['eval_report.txt']
+     缺失:     ['尺码推荐.txt', '面料洗护知识.txt']
+     多余:     ['eval_report.txt']
+
+======================================================================
+【全部明细】
+
+  ✅ P001     [positive  ] 你们有什么款式的T恤？价格是多少？
+       → eval_report.txt,服装商品信息.txt,用户评价与问答.txt
+  ❌ P002     [positive  ] 我想买一条牛仔裤，有没有修身的？
+       → eval_report.txt,服装尺码对照表.txt,用户评价与问答.txt
+  ❌ P003     [positive  ] 夏天穿什么连衣裙比较好？碎花的那种
+       → eval_report.txt,服装搭配建议.txt,用户评价与问答.txt
+  ✅ P004     [positive  ] 冬天冷，推荐一款轻便保暖的外套
+       → eval_report.txt,服装商品信息.txt,服装搭配建议.txt,用户评价与问答.txt
+  ❌ P005     [positive  ] 运动的时候穿什么裤子好？要能放手机的
+       → eval_report.txt
+  ❌ P006     [positive  ] 上班穿什么西装外套比较合适？
+       → eval_report.txt,用户评价与问答.txt
+  ✅ P007     [positive  ] 皮衣有没有推荐的？机车风格的
+       → eval_report.txt,服装商品信息.txt
+  ✅ P008     [positive  ] 真丝衬衫怎么保养？能机洗吗？
+       → eval_report.txt,服装商品信息.txt,用户评价与问答.txt,面料洗护知识.txt
+  ✅ P009     [positive  ] 羊绒毛衣缩水了怎么办？能恢复吗？
+       → eval_report.txt,用户评价与问答.txt
+  ✅ P010     [positive  ] 白色衣服发黄了怎么处理？
+       → eval_report.txt,用户评价与问答.txt,面料洗护知识.txt
+  ✅ P011     [positive  ] 我身高165cm体重120斤，应该穿什么尺码？
+       → eval_report.txt,尺码推荐.txt,服装尺码对照表.txt
+  ✅ P012     [positive  ] 我175cm体重140斤选多大码？
+       → eval_report.txt,尺码推荐.txt,服装尺码对照表.txt
+  ✅ P013     [positive  ] 女生160cm95斤穿S还是M？
+       → eval_report.txt,服装尺码对照表.txt
+  ✅ P014     [positive  ] 牛仔裤28码是多大腰围？
+       → eval_report.txt,服装尺码对照表.txt
+  ✅ P015     [positive  ] 男生185cm180斤穿什么码？
+       → eval_report.txt,尺码推荐.txt,服装尺码对照表.txt
+  ✅ P016     [positive  ] 春天穿什么衣服好看？怎么搭配？
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P017     [positive  ] 夏天去海边度假穿什么？
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P018     [positive  ] 秋天怎么叠穿比较时尚？
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P019     [positive  ] 冬天穿大衣里面搭什么？
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P020     [positive  ] 约会穿什么比较合适？女生版
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P021     [positive  ] 上班通勤怎么穿得体又舒服？
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P022     [positive  ] 黑色衣服配什么颜色好看？
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P023     [positive  ] 黄黑皮肤适合穿什么颜色？
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P024     [positive  ] 健身运动时穿什么装备？
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P025     [positive  ] 面试穿什么？要正式但不要太老气
+       → eval_report.txt,服装搭配建议.txt
+  ✅ P026     [positive  ] 棉麻面料的衣服怎么洗不容易皱？
+       → eval_report.txt,面料洗护知识.txt
+  ❌ P027     [positive  ] 羽绒服可以烘干吗？
+       → eval_report.txt,用户评价与问答.txt
+  ✅ P028     [positive  ] 牛仔裤第一次洗会掉色吗？怎么防止？
+       → eval_report.txt,用户评价与问答.txt,面料洗护知识.txt
+  ❌ P029     [positive  ] 这件衣服起球了正常吗？怎么处理？
+       → eval_report.txt
+  ✅ P030     [positive  ] 运动鞋买大半码还是正好？
+       → eval_report.txt,服装尺码对照表.txt
+  ✅ N001     [negative  ] Python的列表推导式怎么写？给个例子
+       → Python编程教程.txt,eval_report.txt
+  ✅ N002     [negative  ] Django和Flask哪个框架更适合新手？
+       → Python编程教程.txt
+  ✅ N003     [negative  ] 红烧肉怎么做才软烂入味？
+       → eval_report.txt,家常菜谱大全.txt
+  ✅ N004     [negative  ] 宫保鸡丁的正确做法是什么？
+       → 家常菜谱大全.txt
+  ✅ N005     [negative  ] 汽车5000公里保养需要换什么？
+       → 汽车保养手册.txt
+  ✅ N006     [negative  ] 机油多久换一次？选什么标号？
+       → eval_report.txt,汽车保养手册.txt
+  ✅ N007     [negative  ] 新手去健身房第一天练什么？
+       → eval_report.txt,健身训练计划.txt
+  ✅ N008     [negative  ] 深蹲的正确姿势是什么？几组几次？
+       → eval_report.txt,健身训练计划.txt
+  ✅ N009     [negative  ] 发烧38度5要不要去医院？
+       → eval_report.txt,医疗健康常识.txt
+  ✅ N010     [negative  ] 血压正常值是多少？怎么量血压？
+       → eval_report.txt,医疗健康常识.txt
+  ✅ N011     [negative  ] 租房合同违约了怎么处理？
+       → eval_report.txt,教务通知汇总.txt,法律基础知识.txt
+  ✅ N012     [negative  ] 交通事故全责怎么赔偿？
+       → eval_report.txt,汽车保养手册.txt,法律基础知识.txt
+  ✅ N013     [negative  ] 去日本旅游签证怎么办？
+       → eval_report.txt,旅游攻略合集.txt
+  ✅ N014     [negative  ] 云南五天四晚路线怎么规划？
+       → 旅游攻略合集.txt
+  ✅ N015     [negative  ] 糖醋排骨怎么做？
+       → eval_report.txt,家常菜谱大全.txt
+  ✅ B001     [boundary  ] 运动服买什么材质的吸汗好？
+       → eval_report.txt,面料洗护知识.txt
+  ❌ B002     [boundary  ] 跑步穿什么鞋子保护膝盖？
+       → eval_report.txt
+  ✅ B003     [boundary  ] 棉质和涤纶哪个夏天穿更凉快？
+       → eval_report.txt,用户评价与问答.txt,面料洗护知识.txt
+  ✅ B004     [boundary  ] 面试穿西装还是休闲装？看行业
+       → eval_report.txt,服装搭配建议.txt
+  ❌ B005     [boundary  ] 毛衣买多大合适？会缩水吗？
+       → eval_report.txt
+  ✅ B006     [boundary  ] 孕妇穿什么裤子舒服又有型？
+       → eval_report.txt,服装商品信息.txt,用户评价与问答.txt
+  ✅ B007     [boundary  ] 皮鞋磨脚怎么处理？
+       → eval_report.txt,用户评价与问答.txt,面料洗护知识.txt
+  ✅ B008     [boundary  ] 儿童衣服选什么面料安全？
+       → eval_report.txt,面料洗护知识.txt
+
+======================================================================
+  报告结束
+======================================================================

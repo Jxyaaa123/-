@@ -1,0 +1,109 @@
+【Python编程基础教程】
+
+1. 变量与数据类型
+Python中变量不需要声明类型，直接赋值即可：
+- 整数(int): x = 10, count = -5
+- 浮点数(float): price = 99.9, pi = 3.14159
+- 字符串(str): name = "Hello", msg = 'World'
+- 布尔值(bool): is_valid = True, flag = False
+- 列表(list): items = [1, 2, 3, "a", "b"]
+- 字典(dict): person = {"name": "Tom", "age": 25}
+
+2. 条件语句
+if age >= 18:
+    print("成年人")
+elif age >= 12:
+    print("青少年")
+else:
+    print("儿童")
+
+3. 循环结构
+# for循环遍历列表
+for item in items:
+    print(item)
+
+# while循环
+count = 0
+while count < 5:
+    print(count)
+    count += 1
+
+4. 函数定义
+def greet(name, greeting="你好"):
+    """向用户打招呼"""
+    return f"{greeting}, {name}!"
+
+# 调用函数
+result = greet("小明")
+print(result)  # 输出: 你好, 小明!
+
+5. 类与对象
+class Dog:
+    def __init__(self, name, breed):
+        self.name = name
+        self.breed = breed
+    
+    def bark(self):
+        return f"{self.name}在汪汪叫!"
+
+# 创建实例
+my_dog = Dog("旺财", "金毛")
+print(my_dog.bark())
+
+6. 文件操作
+# 写入文件
+with open("test.txt", "w", encoding="utf-8") as f:
+    f.write("Hello, World!")
+
+# 读取文件
+with open("test.txt", "r", encoding="utf-8") as f:
+    content = f.read()
+    print(content)
+
+7. 异常处理
+try:
+    result = 10 / 0
+except ZeroDivisionError:
+    print("除数不能为零")
+except Exception as e:
+    print(f"发生错误: {e}")
+finally:
+    print("无论是否异常都会执行")
+
+8. 列表推导式
+# 基本语法
+squares = [x**2 for x in range(10)]
+# 带条件过滤
+evens = [x for x in range(20) if x % 2 == 0]
+# 嵌套循环
+matrix = [[i*j for j in range(3)] for i in range(3)]
+
+9. 常用内置函数
+- len(): 获取长度
+- type(): 查看类型
+- range(): 生成数字序列
+- print(): 输出内容
+- input(): 获取用户输入
+- int()/float()/str(): 类型转换
+- max()/min()/sum(): 聚合计算
+- sorted(): 排序返回新列表
+- enumerate(): 同时获取索引和元素
+
+10. 虚拟环境管理
+# 创建虚拟环境
+python -m venv myenv
+
+# 激活虚拟环境(Windows)
+myenv\Scripts\activate
+
+# 激活虚拟环境(Mac/Linux)
+source myenv/bin/activate
+
+# 安装包
+pip install numpy pandas matplotlib
+
+# 导出依赖
+pip freeze > requirements.txt
+
+# 从依赖安装
+pip install -r requirements.txt
