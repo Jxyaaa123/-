@@ -1,3 +1,6 @@
+import warnings
+# 抑制所有 LangChain 弃用警告（待迁移至 LangGraph 后可移除）
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="langchain*")
 from langchain_core.messages import BaseMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.runnables import RunnablePassthrough, RunnableLambda, RunnableWithMessageHistory
@@ -38,8 +41,7 @@ def rewrite_query(question: str, chat_history: list, llm) -> str:
             content = msg.get("content", "")
         else:
             continue
-        history_text += f"{role}: {content}
-"
+        history_text += f"{role}: {content}\n"
 
     rewrite_chain = query_rewrite_prompt | llm | StrOutputParser()
     rewritten = rewrite_chain.invoke({
@@ -52,9 +54,9 @@ def rewrite_query(question: str, chat_history: list, llm) -> str:
 # ==================== RAG 服务 ====================
 
 class RagService(object):
-    # 相似度分数阈值（按你的 embedding 模型实测调整）
-    GOOD_THRESHOLD = 0.5   # 小于此值 → 检索质量好，直接用
-    BAD_THRESHOLD = 1.2    # 大于此值 → 检索质量差，改写重检
+    # 相似度分数阈值（已收敛至 config_data，此处仅做运行时引用）
+    GOOD_THRESHOLD = config.retrieval_good_threshold   # 小于此值 → 检索质量好，直接用
+    BAD_THRESHOLD = config.retrieval_bad_threshold      # 大于此值 → 检索质量差，改写重检
 
     def __init__(self):
         self.vector_service = VectorStoreService(
@@ -101,10 +103,7 @@ class RagService(object):
                 return "无相关参考资料"
             formatted_str = ""
             for doc in docs:
-                formatted_str += f"文档片段：{doc.page_content}
-文档元数据：{doc.metadata}
-
-"
+                formatted_str += f"文档片段：{doc.page_content}\n文档元数据：{doc.metadata}\n\n"
             return formatted_str
 
         def retrieve_adaptive(value: dict) -> list:
@@ -122,7 +121,7 @@ class RagService(object):
             # Step 1: 混合检索（向量语义 + BM25关键词，RRF融合）
             # hybrid_search_with_scores 返回 (docs, avg_vector_distance, has_bm25_hits)
             fused_docs, avg_distance, has_bm25_hits = vector_service.hybrid_search_with_scores(
-                question, k=4
+                question, k=config.hybrid_top_k
             )
 
             # 空结果 → 改写重检

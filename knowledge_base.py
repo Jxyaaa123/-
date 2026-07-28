@@ -142,6 +142,58 @@ def _save_kb_index(data: dict):
             f.write(f"{source}|{md5_val}|{simhash_val}\n")
 
 
+def _rebuild_fingerprints():
+    """根据 kb_index.txt 重建 MD5 和 SimHash 指纹文件，彻底清理残留指纹"""
+    index = _load_kb_index()
+    md5_values = []
+    simhash_values = []
+
+    for source, (md5_val, simhash_val) in index.items():
+        # 若原始文件仍存在，重新计算指纹以确保准确（兼容文件被修改过的情况）
+        source_path = os.path.join(config.DATA_DIR, source)
+        if os.path.exists(source_path):
+            try:
+                with open(source_path, "r", encoding="utf-8") as f:
+                    content = f.read()
+                md5_val = get_string_md5(content)
+                simhash_val = SimHash(content).hex()
+            except Exception:
+                pass  # 读取失败时回退到索引中保存的值
+
+        if md5_val:
+            md5_values.append(md5_val)
+        if simhash_val:
+            simhash_values.append(simhash_val)
+
+    # 去重并保持顺序
+    md5_values = list(dict.fromkeys(md5_values))
+    simhash_values = list(dict.fromkeys(simhash_values))
+
+    with open(config.md5_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(md5_values))
+        if md5_values:
+            f.write("\n")
+
+    with open(config.simhash_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(simhash_values))
+        if simhash_values:
+            f.write("\n")
+
+
+def _cleanup_simhash_chunks(source_name: str):
+    """清理 simhash_chunks 目录下与 source_name 相关的遗留文件"""
+    if not os.path.exists(config.simhash_chunk_dir):
+        return
+    candidates = [source_name, source_name + ".txt"]
+    for fname in candidates:
+        fpath = os.path.join(config.simhash_chunk_dir, fname)
+        if os.path.exists(fpath):
+            try:
+                os.remove(fpath)
+            except OSError:
+                pass
+
+
 # ==================== 知识库服务 ====================
 
 class KnowledgeBaseService(object):
@@ -253,26 +305,44 @@ class KnowledgeBaseService(object):
 
     def delete_document_fully(self, source_name: str):
         """彻底删除：向量库 + MD5/SimHash/BM25 指纹全部清理"""
+        # 1) 从向量库删除
         success, msg = self.delete_document(source_name)
         if not success:
             return False, msg
 
+        # 2) 验证删除：重新初始化 Chroma 连接绕过缓存，确认已无残留
+        try:
+            fresh_chroma = Chroma(
+                collection_name=config.collection_name,
+                embedding_function=DashScopeEmbeddings(model=config.embedding_model_name),
+                persist_directory=config.persist_directory,
+            )
+            result = fresh_chroma.get()
+            ids = result.get("ids", [])
+            metadatas = result.get("metadatas", [])
+            remaining = [
+                doc_id for doc_id, meta in zip(ids, metadatas)
+                if meta and meta.get("source") == source_name
+            ]
+            if remaining:
+                fresh_chroma.delete(ids=remaining)
+            self.chroma = fresh_chroma  # 更新引用，避免后续操作读到缓存旧数据
+        except Exception as e:
+            print(f"[警告] 删除验证/刷新失败: {e}")
+
+        # 3) 更新 KB 索引
         index = _load_kb_index()
-        md5_val = None
-        simhash_val = None
-        if source_name in index:
-            md5_val, simhash_val = index[source_name]
-
-        if md5_val:
-            _remove_value_from_file(config.md5_path, md5_val)
-        if simhash_val:
-            _remove_value_from_file(config.simhash_path, simhash_val)
-
         if source_name in index:
             del index[source_name]
-            _save_kb_index(index)
+        _save_kb_index(index)
 
-        # 刷新BM25索引（删除文档后同步更新关键词检索能力）
+        # 4) 重建指纹文件（清理所有残留指纹，确保与索引完全一致）
+        _rebuild_fingerprints()
+
+        # 5) 清理 simhash_chunks 遗留文件
+        _cleanup_simhash_chunks(source_name)
+
+        # 6) 刷新 BM25 索引
         try:
             self.vector_service.refresh_bm25()
         except Exception as e:

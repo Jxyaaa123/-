@@ -2,52 +2,80 @@
 # -*- coding: utf-8 -*-
 """
 RAG召回准确率 自动评估脚本（适配你的 RagService + VectorStoreService）
-
 用法: python eval_recall.py
 输出: data/eval_report.txt
 """
-
 import json
 import os
 import sys
 import time
 from datetime import datetime
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+from langchain_community.embeddings import DashScopeEmbeddings
+from vector_stores import VectorStoreService
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config_data as config
+BASE_DIR = config.BASE_DIR
+DATA_DIR = config.DATA_DIR
 TEST_FILE = os.path.join(DATA_DIR, "test_questions.json")
-REPORT_FILE = os.path.join(DATA_DIR, "eval_report.txt")
-TOP_K = 5
-
-
-def init_retriever():
+REPORT_FILE = os.path.join(BASE_DIR, "report", "eval_report.txt")
+TOP_K = config.eval_recall_top_k
+def init_retriever(use_hybrid=False, use_reranker=False, score_threshold=None):
     """
-    初始化检索器 —— 直接用你的 VectorStoreService 做相似度搜索
-    不需要 LLM / 不消耗 token，只测召回
+    初始化检索器
+
+    Args:
+        use_hybrid:    True=使用混合检索(向量+BM25+RRF)
+        use_reranker:  True=使用 LLM 重排精过滤（覆盖 use_hybrid）
+        score_threshold: 向量距离阈值，最佳匹配距离超过此值则拒绝返回（视为无关查询）
+                         默认 = config.retrieval_bad_threshold
     """
+    if score_threshold is None:
+        score_threshold = config.retrieval_bad_threshold
+
     sys.path.insert(0, BASE_DIR)
-
-    import config_data as config
-    from langchain_community.embeddings import DashScopeEmbeddings
-    from vector_stores import VectorStoreService
-
     vs = VectorStoreService(
         embedding=DashScopeEmbeddings(model=config.embedding_model_name)
     )
-    vector_store = vs.vector_store
+    # 懒初始化 reranker（需要 LLM，比较重）
+    _reranker = None
+
+    def _get_reranker():
+        nonlocal _reranker
+        if _reranker is None:
+            _reranker = vs.get_reranker_retriever()
+        return _reranker
 
     def retrieve(question: str) -> dict:
-        """调用你的向量库 similarity_search，返回 source 文件名列表"""
+        """调用检索接口，返回 source 文件名列表"""
         try:
-            docs_with_scores = vector_store.similarity_search_with_score(question, k=TOP_K)
+            if use_reranker:
+                docs = _get_reranker().invoke(question)
+            else:
+                # 先获取向量相似度分数，判断查询是否与知识库相关
+                vec_results = vs.vector_store.similarity_search_with_score(question, k=TOP_K)
+                if not vec_results:
+                    return {"sources": [], "count": 0}
+
+                # 核心：最佳匹配距离超过阈值 → 查询与知识库无关，拒绝返回
+                best_distance = vec_results[0][1]
+                if best_distance > score_threshold:
+                    return {"sources": [], "count": 0}
+
+                if use_hybrid:
+                    # 混合检索（向量+BM25+RRF融合）
+                    docs = vs.hybrid_search(question, k=TOP_K)
+                else:
+                    # 纯向量检索
+                    docs = [doc for doc, _ in vec_results]
+
             sources = []
-            for doc, score in docs_with_scores:
+            for doc in docs:
                 meta = doc.metadata if hasattr(doc, 'metadata') else {}
                 src = meta.get("source", "")
                 if src:
-                    # 只取文件名（去掉路径前缀）
                     name = os.path.basename(src) if ("/" in src or "\\" in src) else src
                     sources.append(name)
+
             return {"sources": list(dict.fromkeys(sources)), "count": len(sources)}
         except Exception as e:
             return {"sources": [], "count": 0, "error": str(e)}
@@ -60,7 +88,17 @@ def load_test_set():
         return json.load(f)
 
 
-def evaluate_one(q, retriever):
+_KB_FILES = None
+
+def _get_kb_files(test_data):
+    """获取测试集中定义的知识库文件列表（全局缓存）"""
+    global _KB_FILES
+    if _KB_FILES is None:
+        _KB_FILES = set(test_data.get("knowledge_base_files", []))
+    return _KB_FILES
+
+
+def evaluate_one(q, retriever, test_data=None):
     start = time.time()
     result = retriever(q["question"])
     elapsed = time.time() - start
@@ -68,7 +106,13 @@ def evaluate_one(q, retriever):
     actual = set(result.get("sources", []))
     expected = set(q.get("expected_sources", []))
 
-    hit = bool(actual & expected)
+    if not expected:
+        # 负向题：检索器已通过距离阈值过滤，不应命中知识库文件
+        # 双重检查：确认 actual 没有包含知识库文件
+        kb_files = _get_kb_files(test_data) if test_data else set()
+        hit = not bool(actual & kb_files) if kb_files else not actual
+    else:
+        hit = bool(actual & expected)
     return {
         "hit": hit,
         "expected": sorted(expected),
@@ -90,7 +134,7 @@ def run_evaluation(test_data, retriever):
         qid = q.get("id", f"Q{i+1}")
         print(f"  [{i+1}/{total}] {qid} ({cat}): {q['question'][:45]}...", end=" ", flush=True)
 
-        res = evaluate_one(q, retriever)
+        res = evaluate_one(q, retriever, test_data=test_data)
         res.update({"id": qid, "question": q["question"], "category": cat})
         results.append(res)
 
@@ -100,9 +144,9 @@ def run_evaluation(test_data, retriever):
     return results
 
 
-def generate_report(results):
+def generate_report(results, mode_label=""):
     lines = [("=" * 70)]
-    lines.append("  RAG 召回准确率评估报告")
+    lines.append(f"  RAG 召回准确率评估报告 {mode_label}")
     lines.append(f"  时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     lines.append(f"  Top-K: {TOP_K}")
     lines.append("=" * 70)
@@ -172,14 +216,149 @@ def generate_report(results):
     lines += ["", "=" * 70, "  报告结束", "=" * 70]
 
     report = "\n".join(lines)
+    os.makedirs(os.path.dirname(REPORT_FILE), exist_ok=True)
     with open(REPORT_FILE, "w", encoding="utf-8") as f:
         f.write(report)
     return report
 
 
+def _calc_acc(results):
+    """从评估结果计算命中数和准确率"""
+    hits = sum(1 for r in results if r["hit"])
+    return hits, hits / len(results) * 100
+
+
+def _cat_acc(results, cat: str):
+    """计算某个分类的准确率"""
+    items = [r for r in results if r["category"] == cat]
+    if not items:
+        return 0.0
+    return sum(1 for r in items if r["hit"]) / len(items) * 100
+def _build_comparison_report(results_vec, results_hyb, results_rr, test_data):
+    """生成三模式合并报告文本（含对比总结）"""
+    t = len(results_vec)
+    h_v, a_v = _calc_acc(results_vec)
+    h_h, a_h = _calc_acc(results_hyb)
+    h_r, a_r = _calc_acc(results_rr)
+
+    lines = ["=" * 70]
+    lines.append("  RAG 召回准确率评估报告（三模式完整对比）")
+    lines.append(f"  时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    lines.append(f"  Top-K: {TOP_K} | 总题数: {t}")
+    lines.append("=" * 70)
+
+    # 三模式总体
+    labels_mode = {"纯向量检索": a_v, "混合检索": a_h, "Reranker精排": a_r}
+    for name, acc in labels_mode.items():
+        lines += ["", f"  {name}: {acc:.1f}%"]
+
+    # 对比表
+    lines += ["", "", "【三模式对比总结】", ""]
+    lines.append(f"  {'模式':<18} {'命中':>5} {'准确率':>9} {'vs 基线':>10}")
+    lines.append(f"  {'-'*18} {'-'*5} {'-'*9} {'-'*10}")
+    lines.append(f"  {'纯向量检索':<18} {h_v:>5} {a_v:>8.1f}% {'—':>10}")
+    lines.append(f"  {'混合检索':<18} {h_h:>5} {a_h:>8.1f}% {a_h - a_v:+>+8.1f}%")
+    lines.append(f"  {'Reranker精排':<18} {h_r:>5} {a_r:>8.1f}% {a_r - a_v:+>+8.1f}%")
+
+    # 分类别对比
+    lines += ["", f"  {'分类别对比':^48}", f"  {'-'*48}"]
+    for cat in ["positive", "negative", "boundary"]:
+        label = {"positive": "正向(服装)", "negative": "负向(干扰)", "boundary": "边界(混淆)"}[cat]
+        cv = _cat_acc(results_vec, cat)
+        ch = _cat_acc(results_hyb, cat)
+        cr = _cat_acc(results_rr, cat)
+        lines.append(f"  {label:<12} 向量:{cv:>5.1f}% → 混合:{ch:>5.1f}% → Reranker:{cr:>5.1f}%")
+
+    # 未命中汇总（跨模式）
+    all_fail = {}
+    for r in results_vec:
+        if not r["hit"]:
+            all_fail.setdefault(r["id"], {})["向量"] = "❌"
+    for r in results_hyb:
+        if not r["hit"]:
+            all_fail.setdefault(r["id"], {})["混合"] = "❌"
+    for r in results_rr:
+        if not r["hit"]:
+            all_fail.setdefault(r["id"], {})["Reranker"] = "❌"
+
+    if all_fail:
+        lines += ["", "", f"【跨模式未命中汇总】（{len(all_fail)} 题至少有一种模式未命中）", ""]
+        for q in test_data.get("questions", []):
+            qid = q["id"]
+            if qid not in all_fail:
+                continue
+            fail_modes = all_fail[qid]
+            marks = {
+                "向量": "❌" if fail_modes.get("向量") else "✅",
+                "混合": "❌" if fail_modes.get("混合") else "✅",
+                "Reranker": "❌" if fail_modes.get("Reranker") else "✅",
+            }
+            expected = q.get("expected_sources", [])
+            lines.append(f"  {qid} [{q['category']}] {q['question'][:40]}")
+            lines.append(f"      期望来源: {expected if expected else '(空)'}")
+            lines.append(f"      向量:{marks['向量']} 混合:{marks['混合']} Reranker:{marks['Reranker']}")
+            lines.append("")
+
+    lines += ["", "=" * 70, "  报告结束", "=" * 70]
+    return "\n".join(lines)
+
+
+def _write_final_report(test_data, results_vec, results_hyb, results_rr, modes_ran):
+    """写入最终对比报告"""
+    all_results = {"向量": results_vec, "混合": results_hyb, "Reranker": results_rr}
+    accs = {m: _calc_acc(all_results[m])[1] for m in modes_ran}
+    cascade_mode = modes_ran[-1]
+    cascade_acc = accs[cascade_mode]
+
+    lines = ["=" * 70]
+    lines.append("  RAG 召回准确率评估报告（级联对比）")
+    lines.append(f"  时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    lines.append(f"  Top-K: {TOP_K} | 总题数: {len(results_vec)}")
+    lines.append("=" * 70)
+    lines += ["", "【各模式准确率】", ""]
+    for m in modes_ran:
+        h, a = _calc_acc(all_results[m])
+        lines.append(f"  {m:<10} {a:>6.1f}% ({h}/{len(results_vec)})")
+
+    # 分类别对比
+    lines += ["", "【分类别对比】",
+              f"  {'类别':<12} {'  '.join(f'{m:>8}' for m in modes_ran)}",
+              f"  {'-'*12} {'  '.join('-'*8 for _ in modes_ran)}"]
+    for cat in ["positive", "negative", "boundary"]:
+        label = {"positive": "正向(服装)", "negative": "负向(干扰)", "boundary": "边界(混淆)"}[cat]
+        vals = [f"{_cat_acc(all_results[m], cat):>7.1f}%" for m in modes_ran]
+        lines.append(f"  {label:<12} {'  '.join(vals)}")
+
+    # 级联结果
+    lines += ["", "【级联策略说明】",
+              f"  模式链路: {' → '.join(modes_ran)}",
+              f"  最终采用: {cascade_mode}（准确率 {cascade_acc:.1f}%）",
+              f"  规则: 前一模式 < 85% 时自动升级到下一模式"]
+
+    # 最终模式未命中明细
+    failures = [r for r in all_results[cascade_mode] if not r["hit"]]
+    if failures:
+        lines += ["", f"【{cascade_mode}模式未命中明细】({len(failures)} 题)", ""]
+        for r in failures:
+            exp = r["expected"] if r["expected"] else "(空)"
+            act = r["actual"] if r["actual"] else "(空)"
+            lines += [
+                f"  ❌ {r['id']} [{r['category']}] {r['question'][:40]}",
+                f"      期望: {exp} | 实际: {act}",
+                "",
+            ]
+
+    lines += ["", "=" * 70, "  报告结束", "=" * 70]
+    report = "\n".join(lines)
+    os.makedirs(os.path.dirname(REPORT_FILE), exist_ok=True)
+    with open(REPORT_FILE, "w", encoding="utf-8") as f:
+        f.write(report)
+    print(f"\n✅ 最终报告: {REPORT_FILE}\n")
+
+
 def main():
     print("\n" + "=" * 60)
-    print("  RAG 召回准确率 自动评估")
+    print("  RAG 召回准确率 自动评估（级联对比）")
     print("=" * 60)
 
     if not os.path.exists(TEST_FILE):
@@ -187,30 +366,69 @@ def main():
         return
 
     test_data = load_test_set()
-    print(f"\n📂 测试集: {test_data['meta']['total_questions']} 题")
+    test_questions = test_data["questions"]
+    total_q = len(test_questions)
+    print(f"\n📂 测试集: {total_q} 题")
+    print(f"  说明：负向题（25题）期望召回为空，向量/混合检索固定返回 top-{TOP_K} 条")
+    print(f"       导致负向题必然判❌且拉低总准确率，只有 Reranker 能通过 LLM 过滤掉无关文档")
+    print(f"       因此采用级联策略：向量→混合→Reranker，只在精度不足时升级\n")
 
-    print("\n🔍 初始化向量检索...")
+    # 预计算结果缓存，避免 reranker 跑完才出报告
+    results_vec, results_hyb, results_rr = None, None, None
+    modes_ran = []
+
+    # ========== 第一轮：纯向量检索（基线） ==========
+    print("=" * 60)
+    print("🔍 [模式1] 纯向量检索 (similarity_search) ...")
     try:
-        retriever = init_retriever()
-        print("   ✅ 就绪 (similarity_search, 不消耗LLM token)")
+        retriever_vec = init_retriever(use_hybrid=False)
     except Exception as e:
         print(f"\n❌ 初始化失败: {e}")
-        print("   确认此脚本和 rag.py 同级目录，且 config_data.py 配置正确")
         return
 
-    print(f"\n▶ 开始评估 (top_k={TOP_K}):\n")
-    results = run_evaluation(test_data, retriever)
-    report = generate_report(results)
+    results_vec = run_evaluation(test_data, retriever_vec)
+    modes_ran.append("向量")
+    h_v, a_v = _calc_acc(results_vec)
+    generate_report(results_vec, "[纯向量]")
 
-    total = len(results)
-    hits = sum(1 for r in results if r["hit"])
-    acc = hits / total * 100
+    print(f"\n  → 纯向量准确率: {a_v:.1f}%")
+    if a_v >= 85:
+        print(f"\n✅ 纯向量已达到 85% 阈值，跳过混合检索 & Reranker！\n")
+        results_hyb = results_rr = []
+        _write_final_report(test_data, results_vec, [], [], modes_ran)
+        return
 
-    print(f"\n{'='*60}")
-    print(f"  ✅ 完成! 准确率: {acc:.1f}% ({hits}/{total})")
-    print(f"  📄 报告: {REPORT_FILE}")
-    print(f"{'='*60}\n")
+    # ========== 第二轮：混合检索（向量+BM25+RRF） ==========
+    print("\n" + "=" * 60)
+    print(f"🔍 [模式2] 混合检索 (向量+BM25+RRF, k={config.rrf_k_constant}) ...")
+    retriever_hyb = init_retriever(use_hybrid=True)
+    results_hyb = run_evaluation(test_data, retriever_hyb)
+    modes_ran.append("混合")
+    h_h, a_h = _calc_acc(results_hyb)
+    generate_report(results_hyb, "[混合检索]")
+
+    print(f"\n  → 混合检索准确率: {a_h:.1f}%")
+    if a_h >= 85:
+        print(f"\n✅ 混合检索已达到 85% 阈值，跳过 Reranker！\n")
+        results_rr = []
+        _write_final_report(test_data, results_vec, results_hyb, [], modes_ran)
+        return
+
+    # ========== 第三轮：带 Reranker（LLM 精排过滤） ==========
+    print("\n" + "=" * 60)
+    print(f"🔍 [模式3] 带 Reranker (粗召回{config.reranker_top_k}→LLM精排) ...")
+    retriever_rr = init_retriever(use_reranker=True)
+    results_rr = run_evaluation(test_data, retriever_rr)
+    modes_ran.append("Reranker")
+    h_r, a_r = _calc_acc(results_rr)
+    generate_report(results_rr, "[Reranker]")
+
+    print(f"\n  → Reranker 准确率: {a_r:.1f}%")
+    print(f"\n📉 向量 ({a_v:.1f}%) 和混合 ({a_h:.1f}%) 均未达 85%，最终以 Reranker 结果为准\n")
+
+    # ========== 写入最终报告 ==========
+    _write_final_report(test_data, results_vec, results_hyb, results_rr, modes_ran)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

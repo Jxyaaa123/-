@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# 向量数据库（大文件，不提交）
+chroma_db/
+
+# 聊天历史
+chat_history/
+
+# IDE
+.idea/
+.vscode/
+
+# 子仓库（独立 git）
+available-clothes/
+
+# 测试缓存
+.jbeval/
+.agents/
+
+# 系统文件
+Thumbs.db
+.DS_Store

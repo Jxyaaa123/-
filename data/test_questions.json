@@ -1,1 +1,794 @@
-{"meta": {"version": "1.0", "description": "服装领域RAG召回测试集（已修正文件名）", "total_questions": 53}, "questions": [{"id": "P001", "question": "你们有什么款式的T恤？价格是多少？", "expected_sources": ["服装商品信息.txt"], "category": "positive"}, {"id": "P002", "question": "我想买一条牛仔裤，有没有修身的？", "expected_sources": ["服装商品信息.txt"], "category": "positive"}, {"id": "P003", "question": "夏天穿什么连衣裙比较好？碎花的那种", "expected_sources": ["服装商品信息.txt"], "category": "positive"}, {"id": "P004", "question": "冬天冷，推荐一款轻便保暖的外套", "expected_sources": ["服装商品信息.txt"], "category": "positive"}, {"id": "P005", "question": "运动的时候穿什么裤子好？要能放手机的", "expected_sources": ["服装商品信息.txt"], "category": "positive"}, {"id": "P006", "question": "上班穿什么西装外套比较合适？", "expected_sources": ["服装商品信息.txt"], "category": "positive"}, {"id": "P007", "question": "皮衣有没有推荐的？机车风格的", "expected_sources": ["服装商品信息.txt"], "category": "positive"}, {"id": "P008", "question": "真丝衬衫怎么保养？能机洗吗？", "expected_sources": ["面料洗护知识.txt", "用户评价与问答.txt"], "category": "positive"}, {"id": "P009", "question": "羊绒毛衣缩水了怎么办？能恢复吗？", "expected_sources": ["面料洗护知识.txt", "用户评价与问答.txt"], "category": "positive"}, {"id": "P010", "question": "白色衣服发黄了怎么处理？", "expected_sources": ["用户评价与问答.txt"], "category": "positive"}, {"id": "P011", "question": "我身高165cm体重120斤，应该穿什么尺码？", "expected_sources": ["尺码推荐.txt", "服装尺码对照表.txt"], "category": "positive"}, {"id": "P012", "question": "我175cm体重140斤选多大码？", "expected_sources": ["尺码推荐.txt", "服装尺码对照表.txt"], "category": "positive"}, {"id": "P013", "question": "女生160cm95斤穿S还是M？", "expected_sources": ["尺码推荐.txt", "服装尺码对照表.txt"], "category": "positive"}, {"id": "P014", "question": "牛仔裤28码是多大腰围？", "expected_sources": ["服装尺码对照表.txt"], "category": "positive"}, {"id": "P015", "question": "男生185cm180斤穿什么码？", "expected_sources": ["尺码推荐.txt", "服装尺码对照表.txt"], "category": "positive"}, {"id": "P016", "question": "春天穿什么衣服好看？怎么搭配？", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P017", "question": "夏天去海边度假穿什么？", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P018", "question": "秋天怎么叠穿比较时尚？", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P019", "question": "冬天穿大衣里面搭什么？", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P020", "question": "约会穿什么比较合适？女生版", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P021", "question": "上班通勤怎么穿得体又舒服？", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P022", "question": "黑色衣服配什么颜色好看？", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P023", "question": "黄黑皮肤适合穿什么颜色？", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P024", "question": "健身运动时穿什么装备？", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P025", "question": "面试穿什么？要正式但不要太老气", "expected_sources": ["服装搭配建议.txt"], "category": "positive"}, {"id": "P026", "question": "棉麻面料的衣服怎么洗不容易皱？", "expected_sources": ["面料洗护知识.txt"], "category": "positive"}, {"id": "P027", "question": "羽绒服可以烘干吗？", "expected_sources": ["面料洗护知识.txt"], "category": "positive"}, {"id": "P028", "question": "牛仔裤第一次洗会掉色吗？怎么防止？", "expected_sources": ["面料洗护知识.txt", "用户评价与问答.txt"], "category": "positive"}, {"id": "P029", "question": "这件衣服起球了正常吗？怎么处理？", "expected_sources": ["用户评价与问答.txt"], "category": "positive"}, {"id": "P030", "question": "运动鞋买大半码还是正好？", "expected_sources": ["服装尺码对照表.txt", "用户评价与问答.txt"], "category": "positive"}, {"id": "N001", "question": "Python的列表推导式怎么写？给个例子", "expected_sources": ["Python编程教程.txt"], "category": "negative"}, {"id": "N002", "question": "Django和Flask哪个框架更适合新手？", "expected_sources": ["Python编程教程.txt"], "category": "negative"}, {"id": "N003", "question": "红烧肉怎么做才软烂入味？", "expected_sources": ["家常菜谱大全.txt"], "category": "negative"}, {"id": "N004", "question": "宫保鸡丁的正确做法是什么？", "expected_sources": ["家常菜谱大全.txt"], "category": "negative"}, {"id": "N005", "question": "汽车5000公里保养需要换什么？", "expected_sources": ["汽车保养手册.txt"], "category": "negative"}, {"id": "N006", "question": "机油多久换一次？选什么标号？", "expected_sources": ["汽车保养手册.txt"], "category": "negative"}, {"id": "N007", "question": "新手去健身房第一天练什么？", "expected_sources": ["健身训练计划.txt"], "category": "negative"}, {"id": "N008", "question": "深蹲的正确姿势是什么？几组几次？", "expected_sources": ["健身训练计划.txt"], "category": "negative"}, {"id": "N009", "question": "发烧38度5要不要去医院？", "expected_sources": ["医疗健康常识.txt"], "category": "negative"}, {"id": "N010", "question": "血压正常值是多少？怎么量血压？", "expected_sources": ["医疗健康常识.txt"], "category": "negative"}, {"id": "N011", "question": "租房合同违约了怎么处理？", "expected_sources": ["法律基础知识.txt"], "category": "negative"}, {"id": "N012", "question": "交通事故全责怎么赔偿？", "expected_sources": ["法律基础知识.txt"], "category": "negative"}, {"id": "N013", "question": "去日本旅游签证怎么办？", "expected_sources": ["旅游攻略合集.txt"], "category": "negative"}, {"id": "N014", "question": "云南五天四晚路线怎么规划？", "expected_sources": ["旅游攻略合集.txt"], "category": "negative"}, {"id": "N015", "question": "糖醋排骨怎么做？", "expected_sources": ["家常菜谱大全.txt"], "category": "negative"}, {"id": "B001", "question": "运动服买什么材质的吸汗好？", "expected_sources": ["面料洗护知识.txt", "服装搭配建议.txt"], "category": "boundary"}, {"id": "B002", "question": "跑步穿什么鞋子保护膝盖？", "expected_sources": ["服装搭配建议.txt", "用户评价与问答.txt"], "category": "boundary"}, {"id": "B003", "question": "棉质和涤纶哪个夏天穿更凉快？", "expected_sources": ["面料洗护知识.txt"], "category": "boundary"}, {"id": "B004", "question": "面试穿西装还是休闲装？看行业", "expected_sources": ["服装搭配建议.txt"], "category": "boundary"}, {"id": "B005", "question": "毛衣买多大合适？会缩水吗？", "expected_sources": ["尺码推荐.txt", "面料洗护知识.txt"], "category": "boundary"}, {"id": "B006", "question": "孕妇穿什么裤子舒服又有型？", "expected_sources": ["服装搭配建议.txt", "服装商品信息.txt"], "category": "boundary"}, {"id": "B007", "question": "皮鞋磨脚怎么处理？", "expected_sources": ["用户评价与问答.txt", "面料洗护知识.txt"], "category": "boundary"}, {"id": "B008", "question": "儿童衣服选什么面料安全？", "expected_sources": ["面料洗护知识.txt", "服装商品信息.txt"], "category": "boundary"}]}
+{
+  "meta": {
+    "version": "2.0",
+    "total_questions": 100,
+    "description": "RAG召回准确率测试集 v2（100题：55正向+25负向+20边界）",
+    "categories": [
+      "positive",
+      "negative",
+      "boundary"
+    ],
+    "created": "2026-07-28"
+  },
+  "knowledge_base_files": [
+    "服装商品信息.txt",
+    "面料洗护知识.txt",
+    "尺码推荐指南.txt",
+    "搭配技巧大全.txt",
+    "季节穿搭指南.txt",
+    "品牌尺码对照表.txt"
+  ],
+  "questions": [
+    {
+      "id": "P001",
+      "category": "positive",
+      "question": "你们有什么款式的T恤？价格是多少？",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "P002",
+      "category": "positive",
+      "question": "我想买一条牛仔裤，有没有修身的？",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "P003",
+      "category": "positive",
+      "question": "夏天穿什么连衣裙比较好？碎花的那种",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "季节穿搭指南.txt"
+      ]
+    },
+    {
+      "id": "P004",
+      "category": "positive",
+      "question": "冬天冷，推荐一款轻便保暖的外套",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "季节穿搭指南.txt"
+      ]
+    },
+    {
+      "id": "P005",
+      "category": "positive",
+      "question": "运动的时候穿什么裤子好？要能放手机的",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "P006",
+      "category": "positive",
+      "question": "上班穿什么西装外套比较合适？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P007",
+      "category": "positive",
+      "question": "皮衣有没有推荐的？机车风格的",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "P008",
+      "category": "positive",
+      "question": "真丝衬衫怎么保养？能机洗吗？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P009",
+      "category": "positive",
+      "question": "羊绒毛衣缩水了怎么办？能恢复吗？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P010",
+      "category": "positive",
+      "question": "白色衣服发黄了怎么处理？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P011",
+      "category": "positive",
+      "question": "我身高165cm体重120斤，应该穿什么尺码？",
+      "expected_sources": [
+        "尺码推荐指南.txt"
+      ]
+    },
+    {
+      "id": "P012",
+      "category": "positive",
+      "question": "我175cm体重140斤选多大码？",
+      "expected_sources": [
+        "尺码推荐指南.txt"
+      ]
+    },
+    {
+      "id": "P013",
+      "category": "positive",
+      "question": "女生160cm95斤穿S还是M？",
+      "expected_sources": [
+        "尺码推荐指南.txt"
+      ]
+    },
+    {
+      "id": "P014",
+      "category": "positive",
+      "question": "牛仔裤28码是多大腰围？",
+      "expected_sources": [
+        "品牌尺码对照表.txt"
+      ]
+    },
+    {
+      "id": "P015",
+      "category": "positive",
+      "question": "男生185cm180斤穿什么码？",
+      "expected_sources": [
+        "尺码推荐指南.txt"
+      ]
+    },
+    {
+      "id": "P016",
+      "category": "positive",
+      "question": "春天穿什么衣服好看？怎么搭配？",
+      "expected_sources": [
+        "季节穿搭指南.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P017",
+      "category": "positive",
+      "question": "夏天去海边度假穿什么？",
+      "expected_sources": [
+        "季节穿搭指南.txt"
+      ]
+    },
+    {
+      "id": "P018",
+      "category": "positive",
+      "question": "秋天怎么叠穿比较时尚？",
+      "expected_sources": [
+        "季节穿搭指南.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P019",
+      "category": "positive",
+      "question": "冬天穿大衣里面搭什么？",
+      "expected_sources": [
+        "季节穿搭指南.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P020",
+      "category": "positive",
+      "question": "约会穿什么比较合适？女生版",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P021",
+      "category": "positive",
+      "question": "上班通勤怎么穿得体又舒服？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P022",
+      "category": "positive",
+      "question": "黑色衣服配什么颜色好看？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P023",
+      "category": "positive",
+      "question": "黄黑皮肤适合穿什么颜色？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P024",
+      "category": "positive",
+      "question": "健身运动时穿什么装备？",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "P025",
+      "category": "positive",
+      "question": "面试穿什么？要正式但不要太老气",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P026",
+      "category": "positive",
+      "question": "棉麻面料的衣服怎么洗不容易皱？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P027",
+      "category": "positive",
+      "question": "羽绒服可以烘干吗？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P028",
+      "category": "positive",
+      "question": "牛仔裤第一次洗会掉色吗？怎么防止？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P029",
+      "category": "positive",
+      "question": "这件衣服起球了正常吗？怎么处理？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P030",
+      "category": "positive",
+      "question": "运动鞋买大半码还是正好？",
+      "expected_sources": [
+        "尺码推荐指南.txt"
+      ]
+    },
+    {
+      "id": "P031",
+      "category": "positive",
+      "question": "卫衣下面配什么裤子好看？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P032",
+      "category": "positive",
+      "question": "阔腿裤适合什么身材的人穿？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P033",
+      "category": "positive",
+      "question": "针织衫和毛衣有什么区别？哪个更保暖？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P034",
+      "category": "positive",
+      "question": "雪纺和真丝哪个更适合夏天？怎么区分？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P035",
+      "category": "positive",
+      "question": "小个子女生怎么穿显高？",
+      "expected_sources": [
+        "搭配技巧大全.txt",
+        "尺码推荐指南.txt"
+      ]
+    },
+    {
+      "id": "P036",
+      "category": "positive",
+      "question": "微胖男生穿衣有什么技巧？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P037",
+      "category": "positive",
+      "question": "衬衫领口有哪几种？哪种最显瘦？",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "P038",
+      "category": "positive",
+      "question": "牛津纺衬衫和普通棉衬衫区别在哪？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P039",
+      "category": "positive",
+      "question": "风衣买长款还是短款？各适合什么场合？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P040",
+      "category": "positive",
+      "question": "百褶裙怎么搭配上衣不会显得臃肿？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P041",
+      "category": "positive",
+      "question": "亚麻衣服容易皱怎么办？有没有不皱的替代面料？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P042",
+      "category": "positive",
+      "question": "羽绒服的蓬松度（Fill Power）是什么意思？多少算好的？",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "P043",
+      "category": "positive",
+      "question": "Gore-Tex面料的衣服真的防水透气吗？值得买吗？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P044",
+      "category": "positive",
+      "question": "莫代尔棉和纯棉内衣哪个更舒服？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P045",
+      "category": "positive",
+      "question": "棒球帽和渔夫帽分别适合什么脸型？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P046",
+      "category": "positive",
+      "question": "丝巾有哪些系法？配什么衣服好看？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P047",
+      "category": "positive",
+      "question": "乐福鞋、牛津鞋、德比鞋有什么区别？",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "P048",
+      "category": "positive",
+      "question": "腰带宽度怎么选？配牛仔裤和西装一样吗？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P049",
+      "category": "positive",
+      "question": "打底衫的材质怎么选？纯棉还是混纺？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P050",
+      "category": "positive",
+      "question": "吊带背心外穿怎么搭配才不俗气？",
+      "expected_sources": [
+        "搭配技巧大全.txt",
+        "季节穿搭指南.txt"
+      ]
+    },
+    {
+      "id": "P051",
+      "category": "positive",
+      "question": "工装风和日系风格怎么融合在一起？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P052",
+      "category": "positive",
+      "question": "驼色大衣配黑色还是棕色靴子更好看？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P053",
+      "category": "positive",
+      "question": "桑蚕丝和柞蚕丝有什么区别？价格差很多吗？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "P054",
+      "category": "positive",
+      "question": "直筒裤和喇叭裤分别修饰什么腿型？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "P055",
+      "category": "positive",
+      "question": "V领和圆领哪个更显脸小？脖子短适合哪种？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "N001",
+      "category": "negative",
+      "question": "Python的列表推导式怎么写？给个例子",
+      "expected_sources": []
+    },
+    {
+      "id": "N002",
+      "category": "negative",
+      "question": "Django和Flask哪个框架更适合新手？",
+      "expected_sources": []
+    },
+    {
+      "id": "N003",
+      "category": "negative",
+      "question": "红烧肉怎么做才软烂入味？",
+      "expected_sources": []
+    },
+    {
+      "id": "N004",
+      "category": "negative",
+      "question": "宫保鸡丁的正确做法是什么？",
+      "expected_sources": []
+    },
+    {
+      "id": "N005",
+      "category": "negative",
+      "question": "汽车5000公里保养需要换什么？",
+      "expected_sources": []
+    },
+    {
+      "id": "N006",
+      "category": "negative",
+      "question": "机油多久换一次？选什么标号？",
+      "expected_sources": []
+    },
+    {
+      "id": "N007",
+      "category": "negative",
+      "question": "新手去健身房第一天练什么？",
+      "expected_sources": []
+    },
+    {
+      "id": "N008",
+      "category": "negative",
+      "question": "深蹲的正确姿势是什么？几组几次？",
+      "expected_sources": []
+    },
+    {
+      "id": "N009",
+      "category": "negative",
+      "question": "发烧38度5要不要去医院？",
+      "expected_sources": []
+    },
+    {
+      "id": "N010",
+      "category": "negative",
+      "question": "血压正常值是多少？怎么量血压？",
+      "expected_sources": []
+    },
+    {
+      "id": "N011",
+      "category": "negative",
+      "question": "租房合同违约了怎么处理？",
+      "expected_sources": []
+    },
+    {
+      "id": "N012",
+      "category": "negative",
+      "question": "交通事故全责怎么赔偿？",
+      "expected_sources": []
+    },
+    {
+      "id": "N013",
+      "category": "negative",
+      "question": "去日本旅游签证怎么办？",
+      "expected_sources": []
+    },
+    {
+      "id": "N014",
+      "category": "negative",
+      "question": "云南五天四晚路线怎么规划？",
+      "expected_sources": []
+    },
+    {
+      "id": "N015",
+      "category": "negative",
+      "question": "糖醋排骨怎么做？",
+      "expected_sources": []
+    },
+    {
+      "id": "N016",
+      "category": "negative",
+      "question": "React Hooks的useEffect依赖数组怎么用？",
+      "expected_sources": []
+    },
+    {
+      "id": "N017",
+      "category": "negative",
+      "question": "MySQL索引什么时候会失效？",
+      "expected_sources": []
+    },
+    {
+      "id": "N018",
+      "category": "negative",
+      "question": "考研数学一和数学二有什么区别？",
+      "expected_sources": []
+    },
+    {
+      "id": "N019",
+      "category": "negative",
+      "question": "猫不吃东西怎么办？要带去医院吗？",
+      "expected_sources": []
+    },
+    {
+      "id": "N020",
+      "category": "negative",
+      "question": "公积金贷款额度怎么计算？",
+      "expected_sources": []
+    },
+    {
+      "id": "N021",
+      "category": "negative",
+      "question": "Linux的chmod 777是什么意思？安全吗？",
+      "expected_sources": []
+    },
+    {
+      "id": "N022",
+      "category": "negative",
+      "question": "Git rebase和merge有什么区别？",
+      "expected_sources": []
+    },
+    {
+      "id": "N023",
+      "category": "negative",
+      "question": "蒸蛋羹怎么做才嫩滑不起孔？",
+      "expected_sources": []
+    },
+    {
+      "id": "N024",
+      "category": "negative",
+      "question": "雅思口语7分需要准备多久？",
+      "expected_sources": []
+    },
+    {
+      "id": "N025",
+      "category": "negative",
+      "question": "股票开户流程是什么？佣金一般多少？",
+      "expected_sources": []
+    },
+    {
+      "id": "B001",
+      "category": "boundary",
+      "question": "运动服买什么材质的吸汗好？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "B002",
+      "category": "boundary",
+      "question": "跑步穿什么鞋子保护膝盖？",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "B003",
+      "category": "boundary",
+      "question": "棉质和涤纶哪个夏天穿更凉快？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "B004",
+      "category": "boundary",
+      "question": "面试穿西装还是休闲装？看行业",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "B005",
+      "category": "boundary",
+      "question": "毛衣买多大合适？会缩水吗？",
+      "expected_sources": [
+        "尺码推荐指南.txt",
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "B006",
+      "category": "boundary",
+      "question": "孕妇穿什么裤子舒服又有型？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "B007",
+      "category": "boundary",
+      "question": "皮鞋磨脚怎么处理？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "B008",
+      "category": "boundary",
+      "question": "儿童衣服选什么面料安全？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "B009",
+      "category": "boundary",
+      "question": "防晒衣真的防紫外线吗？UPF50是什么意思？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "B010",
+      "category": "boundary",
+      "question": "瑜伽服和运动服有什么区别？可以日常穿吗？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "B011",
+      "category": "boundary",
+      "question": "马丁靴配裙子还是裤子更好看？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "B012",
+      "category": "boundary",
+      "question": "围巾冬天选羊绒还是羊毛的？哪个更保暖？",
+      "expected_sources": [
+        "面料洗护知识.txt",
+        "季节穿搭指南.txt"
+      ]
+    },
+    {
+      "id": "B013",
+      "category": "boundary",
+      "question": "睡衣选棉质还是丝绸的？哪个对皮肤好？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "B014",
+      "category": "boundary",
+      "question": "登山徒步穿什么裤子耐磨又舒服？",
+      "expected_sources": [
+        "服装商品信息.txt"
+      ]
+    },
+    {
+      "id": "B015",
+      "category": "boundary",
+      "question": "婚礼宾客穿什么颜色合适？白色能不能穿？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "B016",
+      "category": "boundary",
+      "question": "羽绒服干洗还是水洗？洗完蓬松度会下降吗？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    },
+    {
+      "id": "B017",
+      "category": "boundary",
+      "question": "衬衫袖子长了怎么挽好看？",
+      "expected_sources": [
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "B018",
+      "category": "boundary",
+      "question": "帆布鞋和白板鞋怎么选？哪个更百搭？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "搭配技巧大全.txt"
+      ]
+    },
+    {
+      "id": "B019",
+      "category": "boundary",
+      "question": "秋衣秋裤穿在里面会不会显得很臃肿？有替代品吗？",
+      "expected_sources": [
+        "服装商品信息.txt",
+        "季节穿搭指南.txt"
+      ]
+    },
+    {
+      "id": "B020",
+      "category": "boundary",
+      "question": "皮草衣服夏天怎么存放？需要特殊保养吗？",
+      "expected_sources": [
+        "面料洗护知识.txt"
+      ]
+    }
+  ]
+}

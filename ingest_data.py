@@ -5,14 +5,13 @@
 
 用法: python ingest_data.py
 """
-
 import os
 import sys
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-
 sys.path.insert(0, BASE_DIR)
+import config_data as config
+DATA_DIR = config.DATA_DIR
+
 from knowledge_base import KnowledgeBaseService
 
 
@@ -96,5 +95,5 @@ def main():
     print(f"{'='*60}\n")
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
