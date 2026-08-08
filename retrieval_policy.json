@@ -1,0 +1,17 @@
+{
+  "eval_time": "2026-08-07 19:24:12",
+  "best_mode": "vector",
+  "best_mode_cn": "向量",
+  "recall_rates": {
+    "向量": 93.0
+  },
+  "threshold_suggestion": {
+    "current_good": 0.5,
+    "current_bad": 1.2,
+    "recommended_good": 0.58,
+    "recommended_bad": 1.2,
+    "reason": "向量召回率93.0%>=85%，可放宽GOOD至0.58减少reranker调用"
+  },
+  "total_questions": 100,
+  "verdict": "[OK] 向量检索达到93.0%，线上默认用vector模式。建议GOOD=0.58 BAD=1.2"
+}
