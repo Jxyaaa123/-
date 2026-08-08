@@ -83,3 +83,10 @@ eval_recall_top_k = 5
 
 # RAGAS 评估用 LLM 温度（必须为 0 保证确定性）
 eval_temperature = 0
+
+# ==================== 检索策略（由线下评估自动生成）====================
+# eval_recall.py 跑完后会写入此文件，RagService 启动时读取
+retrieval_policy_path = os.path.join(BASE_DIR, "retrieval_policy.json")
+
+# 无策略文件时的回退默认值
+default_retrieval_mode = "hybrid"   # 可选: vector / hybrid / reranker

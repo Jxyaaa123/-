@@ -1,6 +1,8 @@
 import warnings
 # 抑制所有 LangChain 弃用警告（待迁移至 LangGraph 后可移除）
 warnings.filterwarnings("ignore", category=DeprecationWarning, module="langchain*")
+import json
+import os
 from langchain_core.messages import BaseMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.runnables import RunnablePassthrough, RunnableLambda, RunnableWithMessageHistory
@@ -55,8 +57,8 @@ def rewrite_query(question: str, chat_history: list, llm) -> str:
 
 class RagService(object):
     # 相似度分数阈值（已收敛至 config_data，此处仅做运行时引用）
-    GOOD_THRESHOLD = config.retrieval_good_threshold   # 小于此值 → 检索质量好，直接用
-    BAD_THRESHOLD = config.retrieval_bad_threshold      # 大于此值 → 检索质量差，改写重检
+    GOOD_THRESHOLD = config.retrieval_good_threshold   # 小于此值 -> 检索质量好，直接用
+    BAD_THRESHOLD = config.retrieval_bad_threshold      # 大于此值 -> 检索质量差，改写重检
 
     def __init__(self):
         self.vector_service = VectorStoreService(
@@ -90,68 +92,198 @@ class RagService(object):
         ])
         self.grade_chain = self.grade_prompt | self.chat_model | StrOutputParser()
 
+        # 从线下评估策略文件中加载默认检索模式
+        self.default_mode = self._load_retrieval_policy()
+
         self.chain = self._get_chain_with_reranker()
+
+    def _load_retrieval_policy(self):
+        """
+        读取 retrieval_policy.json（由 eval_recall.py 线下评估生成），
+        返回推荐的默认检索模式: vector / hybrid / reranker
+        
+        数据库无大变动时无需重复跑评估，策略文件会一直生效。
+        只有在知识库有较大更新后才需要重新执行 python eval_recall.py
+        来刷新策略。
+        """
+        policy_path = config.retrieval_policy_path
+        if not os.path.exists(policy_path):
+            print("[策略] 无策略文件，使用默认 hybrid 模式")
+            return config.default_retrieval_mode
+
+        try:
+            with open(policy_path, "r", encoding="utf-8") as f:
+                policy = json.load(f)
+
+            mode = policy.get("best_mode", config.default_retrieval_mode)
+            verdict = policy.get("verdict", "")
+            suggestion = policy.get("threshold_suggestion", {})
+
+            mode_cn = policy.get("best_mode_cn", mode)
+            print(f"[策略] 线下评估结论: {verdict}")
+            if suggestion.get("recommended_good"):
+                print(
+                    f"[策略] 阈值建议: "
+                    f"GOOD {suggestion['current_good']}->{suggestion['recommended_good']}, "
+                    f"BAD {suggestion['current_bad']}->{suggestion['recommended_bad']}"
+                )
+            print(f"[策略] 线上默认检索模式: {mode} ({mode_cn})")
+
+            return mode
+        except Exception as e:
+            print(f"[策略] 策略文件读取失败: {e}，使用默认 hybrid")
+            return config.default_retrieval_mode
 
     def _get_chain_with_reranker(self):
         reranker_retriever = self.vector_service.get_reranker_retriever()
         vector_service = self.vector_service  # 拿到完整服务实例（含BM25）
         chat_model = self.chat_model
         grade_chain = self.grade_chain
+        default_mode = self.default_mode  # 闭包捕获当前策略模式
 
         def format_document(docs: list[Document]) -> str:
             if not docs:
                 return "无相关参考资料"
             formatted_str = ""
             for doc in docs:
-                formatted_str += f"文档片段：{doc.page_content}\n文档元数据：{doc.metadata}\n\n"
+                formatted_str += (
+                    f"文档片段：{doc.page_content}\n"
+                    f"文档元数据：{doc.metadata}\n\n\n"
+                )
             return formatted_str
 
         def retrieve_adaptive(value: dict) -> list:
             """
-            混合检索 + 自适应质量评估
-            
-            核心改进：
-            - Step1 用向量+BM25双路召回，RRF融合排序（替代纯向量检索）
-            - Step2 仍用向量距离做质量评估（因为BM25分数量纲不同）
-            - 质量差时走改写+reranker精排
+            混合检索 + 自适应质量评估（策略驱动版）
+
+            改进点：
+            - 根据 default_mode 选择优先检索路径：
+              * vector   -> 优先纯向量，质量差时才升级到混合/reranker
+              * hybrid   -> 优先混合检索（原逻辑）
+              * reranker -> 直接走 reranker
+            - 无论哪种模式，都保留三段式降级机制作为安全兜底：
+              距离很好->直接用 | 距离很差->改写重排 | 中间地带->LLM精判
             """
             question = value.get("input", "")
             chat_history = value.get("history", [])
 
-            # Step 1: 混合检索（向量语义 + BM25关键词，RRF融合）
-            # hybrid_search_with_scores 返回 (docs, avg_vector_distance, has_bm25_hits)
-            fused_docs, avg_distance, has_bm25_hits = vector_service.hybrid_search_with_scores(
-                question, k=config.hybrid_top_k
-            )
+            # 根据策略选择主路径
+            if default_mode == "reranker":
+                # 策略说只有reranker能到85%，但仍然先做混合检索做质量参考，
+                # 如果混合结果很好就直接用（省一次LLM调用），不好再走reranker
+                fused_docs, avg_distance, has_bm25_hits = vector_service.hybrid_search_with_scores(
+                    question, k=config.hybrid_top_k
+                )
 
-            # 空结果 → 改写重检
-            if not fused_docs:
-                rewritten = rewrite_query(question, chat_history, chat_model)
-                return reranker_retriever.invoke(rewritten)
+                if not fused_docs:
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
 
-            # Step 2a: 向量平均距离很好 → 直接用混合检索结果
-            if avg_distance < self.GOOD_THRESHOLD:
-                return fused_docs
+                # 即使策略是reranker，如果混合结果质量很高也直接用（优化延迟）
+                if avg_distance < self.GOOD_THRESHOLD:
+                    return fused_docs
 
-            # Step 2b: 向量平均距离很差 → 改写 + reranker 重检
-            if avg_distance > self.BAD_THRESHOLD:
-                rewritten = rewrite_query(question, chat_history, chat_model)
-                return reranker_retriever.invoke(rewritten)
+                # 否则走reranker（可能带改写）
+                if avg_distance > self.BAD_THRESHOLD:
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
 
-            # Step 2c: 中间地带 → LLM 精判一次
-            context = format_document(fused_docs)
-            grade = grade_chain.invoke({
-                "context": context,
-                "question": question
-            }).strip().lower()
+                # 中间地带：LLM精判
+                context = format_document(fused_docs)
+                grade = grade_chain.invoke({
+                    "context": context,
+                    "question": question
+                }).strip().lower()
 
-            if "relevant" in grade:
-                # LLM认为相关，直接用混合检索结果
-                return fused_docs
+                if "relevant" in grade:
+                    return fused_docs
+                else:
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
+
+            elif default_mode == "vector":
+                # 策略说向量就够了，优先向量，质量差时才升级
+                vec_results = vector_service.vector_store.similarity_search_with_score(
+                    question, k=config.hybrid_top_k
+                )
+                if not vec_results:
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
+
+                # 计算平均距离
+                distances = [d for _, d in vec_results]
+                avg_distance = sum(distances) / len(distances)
+                vec_docs = [doc for doc, _ in vec_results]
+
+                # 向量质量好 -> 直接用（最快路径）
+                if avg_distance < self.GOOD_THRESHOLD:
+                    return vec_docs
+
+                # 向量质量很差 -> 升级到混合检索试试
+                if avg_distance > self.BAD_THRESHOLD:
+                    fused_docs, hyb_dist, _ = vector_service.hybrid_search_with_scores(
+                        question, k=config.hybrid_top_k
+                    )
+                    if fused_docs and hyb_dist < self.BAD_THRESHOLD:
+                        return fused_docs
+                    # 混合也不行 -> 改写+reranker
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
+
+                # 中间地带：先用LLM精判向量结果
+                context = format_document(vec_docs)
+                grade = grade_chain.invoke({
+                    "context": context,
+                    "question": question
+                }).strip().lower()
+
+                if "relevant" in grade:
+                    return vec_docs
+                else:
+                    # 向量结果被判不相关，升级到混合检索
+                    fused_docs, hyb_dist, _ = vector_service.hybrid_search_with_scores(
+                        question, k=config.hybrid_top_k
+                    )
+                    if fused_docs and hyb_dist <= avg_distance:
+                        return fused_docs
+                    # 混合也没改善 -> 改写+reranker
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
+
             else:
-                # LLM认为不相关，改写重检
-                rewritten = rewrite_query(question, chat_history, chat_model)
-                return reranker_retriever.invoke(rewritten)
+                # default_mode == "hybrid"（默认行为，与原逻辑一致）
+                fused_docs, avg_distance, has_bm25_hits = vector_service.hybrid_search_with_scores(
+                    question, k=config.hybrid_top_k
+                )
+
+                # 空结果 -> 改写重检
+                if not fused_docs:
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
+
+                # Step 2a: 向量平均距离很好 -> 直接用混合检索结果
+                if avg_distance < self.GOOD_THRESHOLD:
+                    return fused_docs
+
+                # Step 2b: 向量平均距离很差 -> 改写 + reranker 重检
+                if avg_distance > self.BAD_THRESHOLD:
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
+
+                # Step 2c: 中间地带 -> LLM 精判一次
+                context = format_document(fused_docs)
+                grade = grade_chain.invoke({
+                    "context": context,
+                    "question": question
+                }).strip().lower()
+
+                if "relevant" in grade:
+                    # LLM认为相关，直接用混合检索结果
+                    return fused_docs
+                else:
+                    # LLM认为不相关，改写重检
+                    rewritten = rewrite_query(question, chat_history, chat_model)
+                    return reranker_retriever.invoke(rewritten)
 
         def format_for_prompt(value: dict) -> dict:
             return {
